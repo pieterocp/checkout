@@ -8,7 +8,8 @@ permissions:
 
 env:
   BASE: f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a   # main, no export-ignore
-  EXPORT: 8a1c54929b4071262d54769c249c4139456c6319 # export-ignore branch
+  EXPORT: 8a1c54929b4071262d54769c249c4139456c6319 # export-ignore, .licenses excluded
+  KEEP: 29c3aad8769df7928dfd3e4bcadf90107673f4d2   # export-ignore, .licenses kept
 
 jobs:
   # Direct measurement of the tarball the runner downloads
@@ -17,13 +18,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rep: [1, 2, 3, 4, 5, 6, 7, 8]
+        rep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - name: Measure
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for variant in BASE EXPORT BASE EXPORT; do   # first pair is warmup (server-side archive generation)
+          for variant in BASE EXPORT KEEP BASE EXPORT KEEP; do   # first pair is warmup (server-side archive generation)
             sha="${!variant}"
             d=$(mktemp -d)
             t=$(curl -sSL -H "Authorization: Bearer $GH_TOKEN" -o "$d/a.tgz" \
@@ -39,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rep: [1, 2, 3, 4, 5, 6, 7, 8]
+        rep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: pieterocp/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
 
@@ -48,6 +49,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rep: [1, 2, 3, 4, 5, 6, 7, 8]
+        rep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: pieterocp/checkout@8a1c54929b4071262d54769c249c4139456c6319
+
+  action-keep:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: pieterocp/checkout@29c3aad8769df7928dfd3e4bcadf90107673f4d2
