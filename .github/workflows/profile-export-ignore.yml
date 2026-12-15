@@ -1,0 +1,53 @@
+name: profile-export-ignore
+on:
+  push:
+    branches: [profile-export-ignore]
+
+permissions:
+  contents: read
+
+env:
+  BASE: f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a   # main, no export-ignore
+  EXPORT: 8a1c54929b4071262d54769c249c4139456c6319 # export-ignore branch
+
+jobs:
+  # Direct measurement of the tarball the runner downloads
+  tarball:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - name: Measure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for variant in BASE EXPORT BASE EXPORT; do   # first pair is warmup (server-side archive generation)
+            sha="${!variant}"
+            d=$(mktemp -d)
+            t=$(curl -sSL -H "Authorization: Bearer $GH_TOKEN" -o "$d/a.tgz" \
+              -w '%{time_total} %{size_download}' \
+              "https://api.github.com/repos/${{ github.repository }}/tarball/$sha")
+            s=$(date +%s.%N); tar -xzf "$d/a.tgz" -C "$d"; e=$(date +%s.%N)
+            n=$(tar -tzf "$d/a.tgz" | wc -l)
+            echo "RESULT variant=$variant rep=${{ matrix.rep }} download_s=${t% *} bytes=${t#* } extract_s=$(echo "$e - $s" | bc) files=$n"
+          done
+
+  action-base:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: pieterocp/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
+
+  action-export:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: pieterocp/checkout@8a1c54929b4071262d54769c249c4139456c6319
